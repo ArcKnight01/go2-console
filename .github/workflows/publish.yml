@@ -1,0 +1,33 @@
+name: Publish the Go2 Console
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: go2-console-pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Verify and unpack public console
+        run: |
+          echo '70e20379ef6ff24f666716a293d334ab01bce05777fbfe5b9b82ce512fff1bcf  go2-console.tar.gz' | sha256sum -c -
+          mkdir site
+          tar -xzf go2-console.tar.gz -C site --no-same-owner
+          test -f site/index.html
+          test -f site/mirror/snapshot.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v4
